@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vyuha-finance-v1';
+const CACHE_NAME = 'vyuha-finance-v2';
 const ASSETS = [
   './',
   './index.html',
