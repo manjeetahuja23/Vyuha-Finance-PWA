@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vyuha PFM — Gmail Purchase Import</title>
+    <title>Vyuha Finance — Local purchase file</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #a7bfe8, #619aed); min-height: 100vh; padding: 20px; }
@@ -32,11 +32,11 @@
 </head>
 <body>
     <div class="container">
-        <h1>📥 Gmail Purchase Import</h1>
+        <h1>Local purchase file</h1>
 
         <div class="card">
             <h2>1. Select File</h2>
-            <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 12px;">Choose the cleaned purchases JSON file (INR, CAD, or merged)</p>
+            <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 12px;">Choose a JSON file on this device. It is read in the browser and stored in a separate local database named VyuhaFinanceDB. This page does not connect to Gmail, and the main app does not read that database.</p>
             <input type="file" id="fileInput" accept=".json">
             <div id="fileInfo" style="margin-top: 10px; color: #64748b; font-size: 0.85rem;"></div>
         </div>
@@ -125,7 +125,7 @@
                 request.onerror = () => reject(request.error);
                 request.onsuccess = (e) => {
                     db = e.target.result;
-                    addLog('Connected to Vyuha Finance IndexedDB', 'success');
+                    addLog('Opened local database VyuhaFinanceDB. The main app uses a different database and will not show these rows.', 'success');
                     resolve();
                 };
                 request.onupgradeneeded = (e) => {

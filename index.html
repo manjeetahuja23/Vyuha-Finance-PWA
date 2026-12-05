@@ -195,7 +195,7 @@
 
         /* Sections */
         section {
-            padding: 1.5rem 1rem 80px 1rem;
+            padding: 1.5rem 1rem 7.5rem 1rem;
             display: none;
             animation: fadeIn 0.3s ease;
         }
@@ -277,6 +277,31 @@
 
         .btn-secondary:hover {
             background: var(--border);
+        }
+
+        .btn-sample {
+            background: transparent;
+            color: var(--primary-dark);
+            border: 1px dashed var(--primary);
+            padding: 0.7rem 1.25rem;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 0.35rem;
+        }
+
+        .btn-sample:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .sample-hint {
+            font-size: 0.75rem;
+            color: var(--gray);
+            text-align: center;
+            margin-bottom: 1rem;
         }
 
         .btn-danger {
@@ -740,6 +765,7 @@
         /* Toggle switches */
         .toggle-group {
             display: flex;
+            flex-wrap: wrap;
             background: rgba(255, 255, 255, 0.1);
             border-radius: 8px;
             padding: 0.25rem;
@@ -749,7 +775,7 @@
         }
 
         .toggle-btn {
-            flex: 1;
+            flex: 1 1 30%;
             padding: 0.5rem;
             border: none;
             background: transparent;
@@ -841,9 +867,6 @@
                 <span>Purchases</span>
             </a>
         </nav>
-                <span>Refresh</span>
-            </button>
-        </nav>
 
         <!-- Dashboard Section -->
         <section id="dashboard" class="active">
@@ -872,6 +895,8 @@
             </div>
 
             <button type="button" class="btn-primary" onclick="openTransactionModal()">Add Transaction</button>
+            <button type="button" class="btn-sample" id="load-sample-btn" onclick="loadSampleData()">Load sample data</button>
+            <p class="sample-hint">Fictional records, saved only in this browser.</p>
 
             <div class="list-container glass-card">
                 <div class="list-header">Recent Transactions</div>
@@ -984,7 +1009,7 @@
 
             <div class="toggle-group">
                 <button type="button" class="toggle-btn active" onclick="filterPurchases('all')">All</button>
-                <button type="button" class="toggle-btn" onclick="filterPurchases(' Electronics')">Electronics</button>
+                <button type="button" class="toggle-btn" onclick="filterPurchases('Electronics')">Electronics</button>
                 <button type="button" class="toggle-btn" onclick="filterPurchases('Clothing')">Clothing</button>
                 <button type="button" class="toggle-btn" onclick="filterPurchases('Groceries')">Groceries</button>
                 <button type="button" class="toggle-btn" onclick="filterPurchases('Subscriptions')">Subscriptions</button>
@@ -1013,7 +1038,7 @@
             <button type="button" class="fab-btn fab-add" onclick="openTransactionModal(); toggleFabMenu()" aria-label="Add Transaction">
                 <img src="assets/icons/plus.svg" alt="Add transaction icon" width="24" height="24">
             </button>
-            <button type="button" class="fab-btn fab-trip" onclick="openTripModal(); toggleFabMenu()" aria-label="Create Trip">
+            <button type="button" class="fab-btn fab-trip" onclick="showSection('trips'); openTripModal(); toggleFabMenu()" aria-label="Create Trip">
                 <img src="assets/icons/map-fab.svg" alt="Create trip icon" width="24" height="24">
             </button>
             <button type="button" class="fab-btn fab-calc" onclick="openCalcModal(); toggleFabMenu()" aria-label="Calculator">
@@ -1171,7 +1196,7 @@
                     </div>
                     <div class="form-group">
                         <label class="form-label">Travelers (comma-separated names)</label>
-                        <input type="text" id="trip-travelers" placeholder="e.g. Manjeet, Sarah, Raj" class="form-input">
+                        <input type="text" id="trip-travelers" placeholder="e.g. Alex Demo, Jordan Sample" class="form-input">
                     </div>
                 </div>
                 <div class="modal-actions">
@@ -1243,7 +1268,7 @@
                     <input type="hidden" id="purchase-edit-id">
                     <div class="form-group">
                         <label class="form-label">Merchant / Store</label>
-                        <input type="text" id="purchase-merchant" placeholder="e.g. Amazon, Flipkart, Swiggy" class="form-input">
+                        <input type="text" id="purchase-merchant" placeholder="e.g. Demo Mart, Fictional Cafe" class="form-input">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Amount ($)</label>
@@ -1527,8 +1552,11 @@
             document.getElementById('main-balance').textContent = '$' + (income - expense + totalSavings).toFixed(2);
             document.getElementById('stat-goals').textContent = goals.length;
 
-            // Recent transactions (last 5)
-            const recent = allTx.slice(0, 5);
+            // Up to five transactions, newest date first
+            const recent = allTx
+                .slice()
+                .sort((a, b) => new Date(b.date) - new Date(a.date))
+                .slice(0, 5);
             const container = document.getElementById('recent-transactions');
             const emptyState = document.getElementById('empty-dashboard');
 
@@ -1879,10 +1907,12 @@
                 // Settlements
                 const settlementsContainer = document.getElementById('trip-settlements');
                 settlementsContainer.innerHTML = '';
-                
+
+                let unsettled = 0;
                 trip.travelers.forEach(person => {
                     const paid = personPaid[person] || 0;
                     const balance = paid - perPersonShare;
+                    unsettled += Math.abs(balance);
                     if (Math.abs(balance) > 0.01) {
                         const div = document.createElement('div');
                         div.style.padding = '0.5rem';
@@ -1902,6 +1932,7 @@
                 if (settlementsContainer.children.length === 0) {
                     settlementsContainer.innerHTML = '<div style="padding:0.5rem; font-size:0.85rem; color:var(--gray);">All settled up!</div>';
                 }
+                document.getElementById('trip-net-balance').textContent = '$' + unsettled.toFixed(2);
             };
         }
 
@@ -2079,6 +2110,111 @@
             document.querySelectorAll('#purchases .toggle-group button').forEach(b => b.classList.remove('active'));
             event.target.classList.add('active');
             loadPurchases(category === 'All' ? 'all' : category);
+        }
+
+        // ============ SAMPLE DATA ============
+
+        function isoDateOffset(days) {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function idbGetAll(storeName) {
+            return new Promise((resolve, reject) => {
+                const request = db.transaction([storeName], 'readonly').objectStore(storeName).getAll();
+                request.onsuccess = () => resolve(request.result || []);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        function idbAdd(storeName, record) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction([storeName], 'readwrite');
+                const request = tx.objectStore(storeName).add(record);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        function idbAddAll(storeName, records) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction([storeName], 'readwrite');
+                const store = tx.objectStore(storeName);
+                records.forEach((record) => store.add(record));
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function loadSampleData() {
+            const button = document.getElementById('load-sample-btn');
+            if (button.dataset.loading === '1') return;
+            button.dataset.loading = '1';
+            button.disabled = true;
+
+            try {
+                const existing = await idbGetAll('transactions');
+                if (existing.some((row) => row.sample)) {
+                    showToast('Sample data is already in this browser');
+                    return;
+                }
+
+                const proceed = confirm('Load fictional sample data into this browser? Nothing leaves this device.');
+                if (!proceed) return;
+
+                const createdAt = new Date().toISOString();
+                await idbAddAll('transactions', [
+                    { amount: 2400, description: 'Sample paycheck (fictional)', category: 'Salary', date: isoDateOffset(-2), type: 'income', sample: true, createdAt },
+                    { amount: 350, description: 'Imaginary Design Studio invoice', category: 'Freelance', date: isoDateOffset(-8), type: 'income', sample: true, createdAt },
+                    { amount: 4.5, description: 'Fictional Coffee Co.', category: 'Food', date: isoDateOffset(0), type: 'expense', sample: true, createdAt },
+                    { amount: 48.2, description: 'Demo Grocer receipt', category: 'Food', date: isoDateOffset(-3), type: 'expense', sample: true, createdAt },
+                    { amount: 32, description: 'Pretend Transit pass', category: 'Transport', date: isoDateOffset(-6), type: 'expense', sample: true, createdAt }
+                ]);
+
+                await idbAddAll('savings', [
+                    { name: 'Sample laptop fund', target: 1200, current: 450, targetDate: isoDateOffset(180), sample: true, createdAt },
+                    { name: 'Fictional rainy-day fund', target: 500, current: 500, targetDate: isoDateOffset(30), sample: true, createdAt }
+                ]);
+
+                await idbAddAll('purchases', [
+                    { merchant: 'Demo Electronics Shop', amount: 89.99, category: 'Electronics', paymentMethod: 'Credit Card', description: 'Sample wireless mouse', date: isoDateOffset(-1), notes: 'SAMPLE DATA — not a real purchase', sample: true, createdAt },
+                    { merchant: 'Fictional Outfitters', amount: 42, category: 'Clothing', paymentMethod: 'Debit Card', description: 'Pretend jacket', date: isoDateOffset(-4), notes: 'SAMPLE DATA — not a real purchase', sample: true, createdAt },
+                    { merchant: 'Sample Grocer', amount: 27.15, category: 'Groceries', paymentMethod: 'Cash', description: 'Fictional grocery run', date: isoDateOffset(-5), notes: 'SAMPLE DATA — not a real purchase', sample: true, createdAt },
+                    { merchant: 'Pretend Streaming', amount: 9.99, category: 'Subscriptions', paymentMethod: 'Credit Card', description: 'Sample monthly plan', date: isoDateOffset(-7), notes: 'SAMPLE DATA — not a real purchase', sample: true, createdAt }
+                ]);
+
+                const tripId = await idbAdd('trips', {
+                    name: 'Sample City weekend',
+                    destination: 'Fictional Bay',
+                    startDate: isoDateOffset(-14),
+                    endDate: isoDateOffset(-12),
+                    travelers: ['Alex Demo', 'Jordan Sample'],
+                    sample: true,
+                    createdAt
+                });
+
+                await idbAddAll('tripExpenses', [
+                    { tripId, description: 'Sample inn (fictional)', amount: 180, paidBy: 'Alex Demo', splitAmong: ['Alex Demo', 'Jordan Sample'], date: createdAt, sample: true },
+                    { tripId, description: 'Pretend dinner', amount: 64, paidBy: 'Jordan Sample', splitAmong: ['Alex Demo', 'Jordan Sample'], date: createdAt, sample: true }
+                ]);
+
+                showToast('Sample data saved in this browser');
+                loadDashboard();
+                loadTransactions();
+                loadSavings();
+                loadTrips();
+                loadPurchases();
+            } catch (err) {
+                console.error(err);
+                showToast('Could not save sample data');
+            } finally {
+                button.disabled = false;
+                delete button.dataset.loading;
+            }
         }
 
         // ============ UTILITIES ============
